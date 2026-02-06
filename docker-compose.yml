@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # Main radio engine - generates broadcasts and streams
+  radio:
+    build: .
+    container_name: radio-engine
+    ports:
+      - "5050:5050"   # Dashboard
+      - "8080:8080"   # HLS Stream (direct)
+    volumes:
+      - ./data:/app/data           # Persist downloads, cache, database
+      - ./output:/app/output       # Generated broadcasts
+      - ./stream:/app/stream       # HLS segments
+      - ./config:/app/config:ro    # Config files (read-only)
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    command: >
+      sh -c "python3 src/server.py &
+             python3 src/streamer.py --port 8080"
+
+  # Icecast streaming server (optional - for production/multiple listeners)
+  icecast:
+    image: libretime/icecast:2.4.4
+    container_name: radio-icecast
+    ports:
+      - "8000:8000"   # Icecast stream
+    volumes:
+      - ./docker/icecast.xml:/etc/icecast.xml:ro
+    environment:
+      - ICECAST_SOURCE_PASSWORD=hackme
+      - ICECAST_ADMIN_PASSWORD=hackme
+      - ICECAST_RELAY_PASSWORD=hackme
+    restart: unless-stopped
+    profiles:
+      - production   # Only starts with: docker compose --profile production up
+
+volumes:
+  radio-data:

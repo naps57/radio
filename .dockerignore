@@ -1,0 +1,32 @@
+# Git
+.git
+.gitignore
+
+# Data (mounted as volumes instead)
+data/
+output/
+stream/
+
+# Sensitive files
+config/api_keys.env
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+.env
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Claude
+.claude/
+
+# Docs (not needed in container)
+docs/
+*.md
+*.pdf

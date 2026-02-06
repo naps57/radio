@@ -469,6 +469,99 @@ brew install ffmpeg
 
 ---
 
+## Docker Deployment
+
+Run the radio engine in Docker for production use.
+
+### Quick Start
+
+```bash
+# Set your API key
+export GEMINI_API_KEY=your_key_here
+
+# Build and run
+docker compose up --build
+
+# Dashboard: http://localhost:5050
+# Stream: http://localhost:8080/stream.m3u8
+```
+
+### With Icecast (Production)
+
+For multiple listeners and robust streaming:
+
+```bash
+# Start with Icecast server
+docker compose --profile production up --build
+
+# Icecast admin: http://localhost:8000/admin
+# Stream: http://localhost:8000/radio
+```
+
+### Docker Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    DOCKER COMPOSE                           │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│  ┌─────────────────────────────────────────────────────┐   │
+│  │  radio (Python container)                           │   │
+│  │  ├── server.py (Dashboard :5050)                    │   │
+│  │  ├── streamer.py (HLS :8080)                        │   │
+│  │  └── FFmpeg (audio processing)                      │   │
+│  └─────────────────────────────────────────────────────┘   │
+│                           │                                 │
+│                           ▼                                 │
+│  ┌─────────────────────────────────────────────────────┐   │
+│  │  icecast (optional, --profile production)           │   │
+│  │  └── Streaming server :8000                         │   │
+│  └─────────────────────────────────────────────────────┘   │
+│                                                             │
+│  Volumes:                                                   │
+│  ├── ./data     → /app/data     (downloads, cache, db)     │
+│  ├── ./output   → /app/output   (broadcasts)               │
+│  ├── ./stream   → /app/stream   (HLS segments)             │
+│  └── ./config   → /app/config   (configuration)            │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### Docker Commands
+
+```bash
+# Build the image
+docker compose build
+
+# Run in foreground
+docker compose up
+
+# Run in background
+docker compose up -d
+
+# View logs
+docker compose logs -f radio
+
+# Stop
+docker compose down
+
+# Rebuild after code changes
+docker compose up --build
+```
+
+### Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| `GEMINI_API_KEY` | Google Gemini API key for AI host segments |
+
+Create a `.env` file for convenience:
+```bash
+echo "GEMINI_API_KEY=your_key_here" > .env
+```
+
+---
+
 ## Testing Checklist
 
 ### Phase 1: Audio Pipeline
@@ -503,3 +596,11 @@ brew install ffmpeg
 - [ ] "Push to Stream" button updates live stream
 - [ ] Stream plays in Safari/VLC
 - [ ] Auto-regeneration works (new broadcast after current ends)
+
+### Docker
+- [ ] `docker compose build` - Builds successfully
+- [ ] `docker compose up` - Containers start
+- [ ] Dashboard accessible at http://localhost:5050
+- [ ] Stream accessible at http://localhost:8080/stream.m3u8
+- [ ] `docker compose --profile production up` - Icecast starts
+- [ ] Icecast stream at http://localhost:8000/radio

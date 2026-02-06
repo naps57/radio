@@ -13,6 +13,9 @@ import xml.etree.ElementTree as ET
 
 import requests
 
+from config import get_config
+from retry import retry
+
 # Project paths
 PROJECT_ROOT = Path(__file__).parent.parent
 CONFIG_DIR = PROJECT_ROOT / "config"
@@ -94,17 +97,22 @@ def parse_pub_date(date_str: Optional[str]) -> Optional[datetime]:
     return None
 
 
+@retry(exceptions=(requests.RequestException,))
+def _fetch_feed_with_retry(feed_url: str, timeout: int) -> requests.Response:
+    """Internal function to fetch feed with retry logic."""
+    response = requests.get(feed_url, headers=HEADERS, timeout=timeout)
+    response.raise_for_status()
+    return response
+
+
 def fetch_feed(feed_url: str) -> Optional[ET.Element]:
-    """Fetch and parse an RSS feed."""
+    """Fetch and parse an RSS feed with retry logic."""
+    config = get_config()
     try:
-        response = requests.get(feed_url, headers=HEADERS, timeout=30)
-        response.raise_for_status()
+        response = _fetch_feed_with_retry(feed_url, timeout=config.feed_timeout)
         return ET.fromstring(response.content)
-    except requests.RequestException as e:
+    except Exception as e:
         print(f"[ERROR] Failed to fetch feed {feed_url}: {e}")
-        return None
-    except ET.ParseError as e:
-        print(f"[ERROR] Failed to parse feed {feed_url}: {e}")
         return None
 
 
@@ -217,8 +225,21 @@ def validate_audio_file(path: Path) -> bool:
         return False
 
 
+@retry(exceptions=(requests.RequestException,))
+def _download_with_retry(url: str, local_path: Path, timeout: int) -> None:
+    """Internal function to download file with retry logic."""
+    response = requests.get(url, headers=HEADERS, stream=True, timeout=timeout)
+    response.raise_for_status()
+
+    with open(local_path, "wb") as f:
+        for chunk in response.iter_content(chunk_size=8192):
+            f.write(chunk)
+
+
 def download_episode(episode: Episode, force: bool = False) -> Optional[Path]:
-    """Download an episode to temp_audio directory."""
+    """Download an episode to temp_audio directory with retry logic."""
+    config = get_config()
+
     # Create filename from episode ID
     filename = f"{episode.guid}.mp3"
     local_path = TEMP_AUDIO_DIR / filename
@@ -235,12 +256,7 @@ def download_episode(episode: Episode, force: bool = False) -> Optional[Path]:
     print(f"[DOWNLOAD] {episode.title[:50]}...")
 
     try:
-        response = requests.get(episode.url, headers=HEADERS, stream=True, timeout=120)
-        response.raise_for_status()
-
-        with open(local_path, "wb") as f:
-            for chunk in response.iter_content(chunk_size=8192):
-                f.write(chunk)
+        _download_with_retry(episode.url, local_path, timeout=config.download_timeout)
 
         # Validate the downloaded file
         if not validate_audio_file(local_path):
@@ -252,7 +268,7 @@ def download_episode(episode: Episode, force: bool = False) -> Optional[Path]:
         print(f"[OK] Downloaded to {filename}")
         return local_path
 
-    except requests.RequestException as e:
+    except Exception as e:
         print(f"[ERROR] Download failed for {episode.title}: {e}")
         return None
 

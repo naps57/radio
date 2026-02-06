@@ -7,9 +7,10 @@ Full debug UI for testing and monitoring.
 import sys
 import json
 import threading
+import functools
 from pathlib import Path
 from datetime import datetime, timedelta
-from flask import Flask, render_template_string, send_file, jsonify, request
+from flask import Flask, render_template_string, send_file, jsonify, request, Response
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -21,6 +22,8 @@ from state import load_state, save_state, set_broadcast, set_playback_position, 
 from database import init_database, get_stats, get_recent_episodes, get_queue_length, get_pending_queue
 from scheduler import get_schedule_context, format_schedule_status
 from main import generate_broadcast as main_generate_broadcast
+from config import get_config
+from health import get_health_status, health_to_dict
 
 # Project paths
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -32,6 +35,32 @@ app = Flask(__name__)
 # Generation lock to prevent concurrent builds
 generation_lock = threading.Lock()
 is_generating = False
+
+
+def check_auth(username: str, password: str) -> bool:
+    """Check if username/password combination is valid."""
+    config = get_config()
+    return username == config.dashboard_username and password == config.dashboard_password
+
+
+def requires_auth(f):
+    """Decorator that requires HTTP Basic Auth if configured."""
+    @functools.wraps(f)
+    def decorated(*args, **kwargs):
+        config = get_config()
+        # Skip auth if not configured
+        if not config.has_auth:
+            return f(*args, **kwargs)
+
+        auth = request.authorization
+        if not auth or not check_auth(auth.username, auth.password):
+            return Response(
+                'Authentication required',
+                401,
+                {'WWW-Authenticate': 'Basic realm="Radio Dashboard"'}
+            )
+        return f(*args, **kwargs)
+    return decorated
 
 
 def load_dayparts():
@@ -1133,6 +1162,7 @@ DASHBOARD_HTML = """
 
 
 @app.route('/')
+@requires_auth
 def index():
     daypart = get_current_daypart()
     manifest = load_manifest()
@@ -1188,6 +1218,7 @@ def api_logs():
 
 
 @app.route('/api/logs/clear', methods=['POST'])
+@requires_auth
 def api_logs_clear():
     logger.clear()
     return jsonify({"success": True})
@@ -1223,8 +1254,17 @@ def api_save_position():
     return jsonify({"success": True})
 
 
-@app.route('/api/health')
-def api_health():
+@app.route('/health')
+def health():
+    """System health check endpoint (no auth required for monitoring)."""
+    status = get_health_status()
+    status_code = 200 if status.status == "healthy" else 503 if status.status == "unhealthy" else 200
+    return jsonify(health_to_dict(status)), status_code
+
+
+@app.route('/api/feeds/health')
+@requires_auth
+def api_feeds_health():
     """Check health of all configured feeds."""
     feeds_config = load_feeds()
     results = []
@@ -1391,6 +1431,7 @@ def api_stream_status():
 
 
 @app.route('/api/stream/push', methods=['POST'])
+@requires_auth
 def api_stream_push():
     """Push the current broadcast to the live stream."""
     import subprocess
@@ -1453,6 +1494,7 @@ def api_stream_push():
 
 
 @app.route('/generate', methods=['POST'])
+@requires_auth
 def generate():
     global is_generating
 
@@ -1495,6 +1537,10 @@ def generate():
 
 
 if __name__ == '__main__':
+    config = get_config()
     print("\n🎙️  Personal Radio Engine - Dashboard")
-    print("   Open http://localhost:5050 in your browser\n")
-    app.run(debug=True, port=5050, threaded=True)
+    print(f"   Open http://localhost:{config.dashboard_port} in your browser")
+    if config.has_auth:
+        print(f"   Auth enabled (user: {config.dashboard_username})")
+    print()
+    app.run(debug=True, host=config.dashboard_host, port=config.dashboard_port, threaded=True)

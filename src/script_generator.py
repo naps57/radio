@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from typing import Optional
 
 from context_manager import BroadcastContext, format_context_for_prompt
+from config import get_config
+from retry import retry, RetryError
 
 PROJECT_ROOT = Path(__file__).parent.parent
 CONFIG_DIR = PROJECT_ROOT / "config"
@@ -173,16 +175,8 @@ Write only the spoken words. Keep it natural and friendly."""
     try:
         import google.generativeai as genai
 
-        api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-        if not api_key:
-            # Try loading from env file
-            env_file = CONFIG_DIR / "api_keys.env"
-            if env_file.exists():
-                with open(env_file) as f:
-                    for line in f:
-                        if line.startswith("GEMINI_API_KEY=") or line.startswith("GOOGLE_API_KEY="):
-                            api_key = line.split("=", 1)[1].strip()
-                            break
+        app_config = get_config()
+        api_key = app_config.gemini_api_key
 
         if not api_key:
             raise ValueError("No Gemini API key found. Set GEMINI_API_KEY env var or add to config/api_keys.env")
@@ -191,13 +185,17 @@ Write only the spoken words. Keep it natural and friendly."""
 
         model = genai.GenerativeModel(config.get("llm", {}).get("model", "gemini-1.5-flash"))
 
-        response = model.generate_content(
-            full_prompt,
-            generation_config=genai.types.GenerationConfig(
-                max_output_tokens=150,
-                temperature=0.7,
+        @retry(exceptions=(Exception,), max_attempts=app_config.max_retries)
+        def call_gemini():
+            return model.generate_content(
+                full_prompt,
+                generation_config=genai.types.GenerationConfig(
+                    max_output_tokens=150,
+                    temperature=0.7,
+                )
             )
-        )
+
+        response = call_gemini()
 
         # Check if response was blocked
         if not response.candidates or not response.candidates[0].content.parts:
@@ -281,30 +279,27 @@ Write the script now. Just the spoken words, nothing else."""
     try:
         from groq import Groq
 
-        api_key = os.environ.get("GROQ_API_KEY")
-        if not api_key:
-            env_file = CONFIG_DIR / "api_keys.env"
-            if env_file.exists():
-                with open(env_file) as f:
-                    for line in f:
-                        if line.startswith("GROQ_API_KEY="):
-                            api_key = line.split("=", 1)[1].strip()
-                            break
+        app_config = get_config()
+        api_key = app_config.groq_api_key
 
         if not api_key:
             raise ValueError("No Groq API key found")
 
         client = Groq(api_key=api_key)
 
-        response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=[
-                {"role": "system", "content": daypart_system},
-                {"role": "user", "content": user_prompt}
-            ],
-            max_tokens=150,
-            temperature=0.7,
-        )
+        @retry(exceptions=(Exception,), max_attempts=app_config.max_retries)
+        def call_groq():
+            return client.chat.completions.create(
+                model="llama-3.3-70b-versatile",
+                messages=[
+                    {"role": "system", "content": daypart_system},
+                    {"role": "user", "content": user_prompt}
+                ],
+                max_tokens=150,
+                temperature=0.7,
+            )
+
+        response = call_groq()
 
         raw_text = response.choices[0].message.content.strip()
         clean_text = sanitize_for_tts(raw_text)

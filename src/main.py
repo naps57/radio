@@ -36,7 +36,6 @@ from database import (
     init_database,
     record_play,
     can_play_episode,
-    get_playable_episodes,
     add_to_queue,
     get_next_queued,
     mark_queue_played,

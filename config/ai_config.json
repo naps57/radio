@@ -28,12 +28,14 @@
     "billboard": 50,
     "bridge": 35,
     "outro": 50,
-    "recap": 60
+    "recap": 60,
+    "bit": 40
   },
   "fallback_scripts": {
     "billboard": "Welcome back. Here's what's coming up.",
     "bridge": "And now, let's continue.",
     "outro": "That's all for now. Thanks for listening.",
-    "recap": "That was a great conversation. Let's move on."
+    "recap": "That was a great conversation. Let's move on.",
+    "bit": "It's a beautiful day out there. Let's keep the good vibes going."
   }
 }

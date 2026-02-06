@@ -60,10 +60,10 @@
       "name": "The Sprinter",
       "description": "High Turnover - rapid content cycling",
       "segments": [
-        {"start": 0, "end": 5, "type": "news", "name": "Hard News Block"},
+        {"start": 0, "end": 5, "type": "news_short", "name": "Quick Headlines"},
         {"start": 5, "end": 15, "type": "business", "name": "Business Short"},
-        {"start": 15, "end": 18, "type": "ai_host", "name": "AI Host Bit"},
-        {"start": 18, "end": 30, "type": "newsletter", "name": "Newsletter Audio"},
+        {"start": 15, "end": 18, "type": "ai_bit", "name": "Weather Check"},
+        {"start": 18, "end": 30, "type": "feature_short", "name": "Quick Feature"},
         {"start": 30, "end": 33, "type": "news", "name": "Headlines Refresh"},
         {"start": 33, "end": 55, "type": "show_segment", "name": "Feature Interview Part 1"},
         {"start": 55, "end": 60, "type": "ai_recap", "name": "AI Recap"}

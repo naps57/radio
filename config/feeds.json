@@ -13,6 +13,61 @@
       "priority": 2
     }
   ],
+  "news_short": [
+    {
+      "name": "NPR News Now",
+      "url": "https://feeds.npr.org/500005/podcast.xml",
+      "type": "news_short",
+      "priority": 1,
+      "duration_range": [2, 5]
+    },
+    {
+      "name": "BBC Global News Podcast",
+      "url": "https://podcasts.files.bbci.co.uk/p02nq0gn.rss",
+      "type": "news_short",
+      "priority": 2,
+      "duration_range": [2, 5]
+    },
+    {
+      "name": "WSJ Minute Briefing",
+      "url": "https://feeds.megaphone.fm/WSJ8460038855",
+      "type": "news_short",
+      "priority": 3,
+      "duration_range": [2, 5]
+    }
+  ],
+  "features_short": [
+    {
+      "name": "The Indicator from Planet Money",
+      "url": "https://feeds.npr.org/510325/podcast.xml",
+      "type": "feature_short",
+      "priority": 1,
+      "duration_range": [8, 15]
+    },
+    {
+      "name": "Planet Money",
+      "url": "https://feeds.npr.org/510289/podcast.xml",
+      "type": "feature_short",
+      "priority": 2,
+      "duration_range": [8, 15]
+    }
+  ],
+  "features_long": [
+    {
+      "name": "Odd Lots",
+      "url": "https://feeds.bloomberg.com/podcasts/oddlots.xml",
+      "type": "feature_long",
+      "priority": 1,
+      "duration_range": [20, 45]
+    },
+    {
+      "name": "The Rest Is History",
+      "url": "https://feeds.megaphone.fm/GLT9498786653",
+      "type": "feature_long",
+      "priority": 2,
+      "duration_range": [20, 45]
+    }
+  ],
   "shows": [
     {
       "name": "a]6z",

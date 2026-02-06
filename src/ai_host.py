@@ -151,7 +151,8 @@ AI_SEGMENT_TYPE_MAP = {
     "ai_recap": "recap",
     "ai_synthesis": "recap",
     "ai_wrap": "billboard",
-    "signoff": "outro"
+    "signoff": "outro",
+    "ai_bit": "bit"
 }
 
 

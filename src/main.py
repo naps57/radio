@@ -16,6 +16,9 @@ from harvester import (
     get_latest_news,
     get_latest_business,
     get_latest_show,
+    get_short_news,
+    get_feature_short,
+    get_feature_long,
     download_episode,
     Episode,
 )
@@ -298,6 +301,208 @@ def process_business_segment() -> dict | None:
     }
 
 
+def process_short_news_segment() -> dict | None:
+    """Fetch and process a short news segment (2-5 min)."""
+    logger.fetch("Fetching short news...")
+    episodes = get_short_news(limit=3)
+
+    if not episodes:
+        logger.error("No short news episodes available")
+        return None
+
+    news_ep = episodes[0]
+    logger.download(f"Short News: {news_ep.title[:50]}")
+    news_path = download_episode(news_ep)
+
+    if not news_path:
+        return None
+
+    duration = get_duration_seconds(news_path)
+    record_play(
+        episode_id=news_ep.guid,
+        source_feed=news_ep.source_feed,
+        title=news_ep.title,
+        feed_type="news_short",
+        duration_seconds=int(duration) if duration else 0,
+        image_url=news_ep.image_url or ""
+    )
+
+    logger.info(f"Short news ready: {news_ep.title[:40]}")
+
+    return {
+        "path": news_path,
+        "name": "Quick Headlines",
+        "type": "news_short",
+        "title": news_ep.title,
+        "source_feed": news_ep.source_feed,
+        "author": news_ep.author or "",
+        "image_url": news_ep.image_url or "",
+        "description": news_ep.description or "",
+    }
+
+
+def process_feature_short_segment() -> dict | None:
+    """Fetch and process a short feature segment (8-15 min) with 48h rule."""
+    logger.fetch("Fetching short feature...")
+    episodes = get_feature_short(limit=5)
+
+    if not episodes:
+        logger.error("No short feature episodes available")
+        return None
+
+    # Filter by 48-hour rule
+    playable = filter_playable(episodes, "feature_short")
+
+    if not playable:
+        logger.error("All short features played recently, none available")
+        return None
+
+    feature_ep = playable[0]
+    logger.download(f"Short Feature: {feature_ep.title[:50]}")
+    feature_path = download_episode(feature_ep)
+
+    if not feature_path:
+        return None
+
+    duration = get_duration_seconds(feature_path)
+    record_play(
+        episode_id=feature_ep.guid,
+        source_feed=feature_ep.source_feed,
+        title=feature_ep.title,
+        feed_type="feature_short",
+        duration_seconds=int(duration) if duration else 0,
+        image_url=feature_ep.image_url or ""
+    )
+
+    logger.info(f"Short feature ready: {feature_ep.title[:40]}")
+
+    return {
+        "path": feature_path,
+        "name": "Quick Feature",
+        "type": "feature_short",
+        "title": feature_ep.title,
+        "source_feed": feature_ep.source_feed,
+        "author": feature_ep.author or "",
+        "image_url": feature_ep.image_url or "",
+        "description": feature_ep.description or "",
+    }
+
+
+def process_feature_long_segment(split_at_minutes: float = 30) -> dict | None:
+    """
+    Fetch and process a long feature segment (20-45 min).
+    If longer than split_at_minutes, split and queue remainder.
+    """
+    # First check if there's a queued segment
+    queued = get_next_queued()
+    if queued:
+        logger.info(f"Using queued segment: {queued['segment_name']}")
+        mark_queue_played(queued["id"])
+
+        return {
+            "path": Path(queued["file_path"]),
+            "name": queued["segment_name"],
+            "type": "feature_long",
+            "title": queued["title"],
+            "source_feed": queued["source_feed"],
+            "author": "",
+            "image_url": "",
+            "description": "",
+        }
+
+    logger.fetch("Fetching long feature...")
+    episodes = get_feature_long(limit=5)
+
+    if not episodes:
+        logger.error("No long feature episodes available")
+        return None
+
+    # Filter by 48-hour rule
+    playable = filter_playable(episodes, "feature_long")
+
+    if not playable:
+        logger.error("All long features played recently, none available")
+        return None
+
+    feature_ep = playable[0]
+    logger.download(f"Long Feature: {feature_ep.title[:50]}")
+    feature_path = download_episode(feature_ep)
+
+    if not feature_path:
+        return None
+
+    duration = get_duration_seconds(feature_path)
+    split_threshold = split_at_minutes * 60
+
+    if duration and duration > split_threshold + 5 * 60:
+        # Long episode - split it
+        logger.info(f"Splitting feature ({duration/60:.0f} mins) to {split_at_minutes} min segment")
+
+        part1_path, part2_path = split_podcast(
+            feature_path,
+            part1_minutes=split_at_minutes,
+            output_prefix=f"feature_{feature_ep.guid}"
+        )
+
+        if part1_path and part2_path:
+            part2_duration = get_duration_seconds(part2_path)
+
+            # Queue remainder
+            add_to_queue(
+                episode_id=feature_ep.guid,
+                source_feed=feature_ep.source_feed,
+                title=feature_ep.title,
+                segment_name="Long Feature (Part 2)",
+                segment_number=2,
+                file_path=str(part2_path),
+                duration_seconds=int(part2_duration) if part2_duration else 0,
+                priority=1
+            )
+            logger.info(f"Queued Part 2 ({part2_duration/60:.0f} mins) for later")
+
+            # Record play with full duration
+            record_play(
+                episode_id=feature_ep.guid,
+                source_feed=feature_ep.source_feed,
+                title=feature_ep.title,
+                feed_type="feature_long",
+                duration_seconds=int(duration) if duration else 0,
+                image_url=feature_ep.image_url or ""
+            )
+
+            return {
+                "path": part1_path,
+                "name": "Long Feature (Part 1)",
+                "type": "feature_long",
+                "title": feature_ep.title,
+                "source_feed": feature_ep.source_feed,
+                "author": feature_ep.author or "",
+                "image_url": feature_ep.image_url or "",
+                "description": feature_ep.description or "",
+            }
+
+    # Short enough - use as-is
+    record_play(
+        episode_id=feature_ep.guid,
+        source_feed=feature_ep.source_feed,
+        title=feature_ep.title,
+        feed_type="feature_long",
+        duration_seconds=int(duration) if duration else 0,
+        image_url=feature_ep.image_url or ""
+    )
+
+    return {
+        "path": feature_path,
+        "name": "Long Feature",
+        "type": "feature_long",
+        "title": feature_ep.title,
+        "source_feed": feature_ep.source_feed,
+        "author": feature_ep.author or "",
+        "image_url": feature_ep.image_url or "",
+        "description": feature_ep.description or "",
+    }
+
+
 def process_slot(
     slot: SegmentSlot,
     broadcast_id: str,
@@ -356,6 +561,25 @@ def process_slot(
                 segment["name"] = slot.name
                 segment["type"] = slot.segment_type
                 decision_reason = f"Fetched show, target {target_mins:.0f}min"
+
+        elif source == "news_short_pool":
+            segment = process_short_news_segment()
+            if segment:
+                segment["name"] = slot.name
+                decision_reason = "Fetched short news"
+
+        elif source == "feature_short_pool":
+            segment = process_feature_short_segment()
+            if segment:
+                segment["name"] = slot.name
+                decision_reason = "Fetched short feature"
+
+        elif source == "feature_long_pool":
+            target_mins = slot.target_duration_min
+            segment = process_feature_long_segment(split_at_minutes=target_mins)
+            if segment:
+                segment["name"] = slot.name
+                decision_reason = f"Fetched long feature, target {target_mins:.0f}min"
 
         elif source == "ai_generate":
             # AI-generated segment

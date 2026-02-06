@@ -23,6 +23,7 @@ class SegmentSlot:
     end_min: float
     required: bool = True
     fallback_type: Optional[str] = None
+    duration_pool: Optional[str] = None  # "news_short", "features_short", etc.
 
 
 @dataclass
@@ -47,6 +48,11 @@ SEGMENT_SOURCES = {
     "deep_dive": "show_feed",
     "roundtable": "show_feed",
 
+    # Duration-based pools
+    "news_short": "news_short_pool",
+    "feature_short": "feature_short_pool",
+    "feature_long": "feature_long_pool",
+
     # AI-generated (Phase 3)
     "ai_host": "ai_generate",
     "ai_recap": "ai_generate",
@@ -54,6 +60,7 @@ SEGMENT_SOURCES = {
     "ai_synthesis": "ai_generate",
     "ai_wrap": "ai_generate",
     "signoff": "ai_generate",
+    "ai_bit": "ai_generate",
 
     # Pre-recorded/static
     "evergreen": "evergreen_library",

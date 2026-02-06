@@ -60,6 +60,11 @@ Thank the listener, maybe mention the time or weather, and sign off warmly.
 
     "recap": """Write a brief recap of the segment we just heard.
 Highlight the key insight or most interesting point.
+{word_target} words maximum. No emojis. No hashtags.""",
+
+    "bit": """Write a brief local color interlude.
+Include the current weather, time of day, or a friendly observation.
+Keep it casual and conversational, like a human DJ checking in.
 {word_target} words maximum. No emojis. No hashtags."""
 }
 
@@ -173,7 +178,8 @@ Write only the spoken words. Keep it natural and friendly."""
 
     # Call Gemini API
     try:
-        import google.generativeai as genai
+        from google import genai
+        from google.genai import types
 
         app_config = get_config()
         api_key = app_config.gemini_api_key
@@ -181,15 +187,15 @@ Write only the spoken words. Keep it natural and friendly."""
         if not api_key:
             raise ValueError("No Gemini API key found. Set GEMINI_API_KEY env var or add to config/api_keys.env")
 
-        genai.configure(api_key=api_key)
-
-        model = genai.GenerativeModel(config.get("llm", {}).get("model", "gemini-1.5-flash"))
+        client = genai.Client(api_key=api_key)
+        model_name = config.get("llm", {}).get("model", "gemini-2.0-flash")
 
         @retry(exceptions=(Exception,), max_attempts=app_config.max_retries)
         def call_gemini():
-            return model.generate_content(
-                full_prompt,
-                generation_config=genai.types.GenerationConfig(
+            return client.models.generate_content(
+                model=model_name,
+                contents=full_prompt,
+                config=types.GenerateContentConfig(
                     max_output_tokens=150,
                     temperature=0.7,
                 )
@@ -214,12 +220,12 @@ Write only the spoken words. Keep it natural and friendly."""
             segment_type=segment_type,
             word_count=len(clean_text.split()),
             daypart=context.daypart,
-            model=config.get("llm", {}).get("model", "gemini-1.5-flash"),
+            model=model_name,
             tokens_used=tokens
         )
 
     except ImportError:
-        print("[SCRIPT] google-generativeai not installed. Run: pip install google-generativeai")
+        print("[SCRIPT] google-genai not installed. Run: pip install google-genai")
         fallback = config.get("fallback_scripts", {}).get(segment_type, "Welcome back.")
         return GeneratedScript(
             text=fallback,

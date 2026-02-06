@@ -331,6 +331,100 @@ def get_latest_show(category: Optional[str] = None, limit: int = 1) -> list[Epis
     return all_episodes[:limit]
 
 
+def get_short_news(limit: int = 1) -> list[Episode]:
+    """
+    Fetch short news episodes (2-5 min) from news_short feeds.
+    Falls back to regular news if news_short category is empty.
+    """
+    feeds = load_feeds()
+    all_episodes = []
+
+    # Try news_short feeds first
+    news_short_feeds = feeds.get("news_short", [])
+    if news_short_feeds:
+        for feed in sorted(news_short_feeds, key=lambda x: x.get("priority", 99)):
+            print(f"[FETCH] Short news feed: {feed['name']}")
+            root = fetch_feed(feed["url"])
+            if root is not None:
+                episodes = extract_episodes(root, feed["name"], "news_short", limit=limit)
+                all_episodes.extend(episodes)
+                if len(all_episodes) >= limit:
+                    break
+
+    # Fallback to regular news if no short news available
+    if not all_episodes:
+        print("[FALLBACK] No short news, using regular news feeds")
+        return get_latest_news(limit=limit)
+
+    return all_episodes[:limit]
+
+
+def get_feature_short(limit: int = 1) -> list[Episode]:
+    """
+    Fetch short feature episodes (8-15 min) from features_short feeds.
+    Falls back to regular shows if features_short category is empty.
+    """
+    feeds = load_feeds()
+    all_episodes = []
+
+    features_short_feeds = feeds.get("features_short", [])
+    if features_short_feeds:
+        for feed in sorted(features_short_feeds, key=lambda x: x.get("priority", 99)):
+            print(f"[FETCH] Short feature feed: {feed['name']}")
+            root = fetch_feed(feed["url"])
+            if root is not None:
+                episodes = extract_episodes(root, feed["name"], "feature_short", limit=limit)
+                all_episodes.extend(episodes)
+                if len(all_episodes) >= limit:
+                    break
+
+    # Fallback to regular shows if no short features available
+    if not all_episodes:
+        print("[FALLBACK] No short features, using regular show feeds")
+        return get_latest_show(limit=limit)
+
+    # Sort by pub_date (newest first)
+    all_episodes.sort(
+        key=lambda x: x.pub_date or datetime.min.replace(tzinfo=None),
+        reverse=True
+    )
+
+    return all_episodes[:limit]
+
+
+def get_feature_long(limit: int = 1) -> list[Episode]:
+    """
+    Fetch long feature episodes (20-45 min) from features_long feeds.
+    Falls back to regular shows if features_long category is empty.
+    """
+    feeds = load_feeds()
+    all_episodes = []
+
+    features_long_feeds = feeds.get("features_long", [])
+    if features_long_feeds:
+        for feed in sorted(features_long_feeds, key=lambda x: x.get("priority", 99)):
+            print(f"[FETCH] Long feature feed: {feed['name']}")
+            root = fetch_feed(feed["url"])
+            if root is not None:
+                episodes = extract_episodes(root, feed["name"], "feature_long", limit=limit)
+                all_episodes.extend(episodes)
+                if len(all_episodes) >= limit:
+                    break
+
+    # Fallback to regular shows if no long features available
+    if not all_episodes:
+        print("[FALLBACK] No long features, using regular show feeds")
+        return get_latest_show(limit=limit)
+
+    # Sort by pub_date (newest first)
+    all_episodes.sort(
+        key=lambda x: x.pub_date or datetime.min.replace(tzinfo=None),
+        reverse=True
+    )
+
+    return all_episodes[:limit]
+
+
 if __name__ == "__main__":
     # Test the harvester
     print("=" * 60)

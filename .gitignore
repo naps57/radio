@@ -1,0 +1,31 @@
+# Data files (large, generated)
+data/downloads/
+data/temp_audio/
+data/tts_cache/
+data/*.db
+data/system.log
+
+# Output files (generated)
+output/*.mp3
+output/*.json
+stream/*.ts
+stream/*.m3u8
+
+# API keys (sensitive)
+config/api_keys.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Claude context
+.claude/

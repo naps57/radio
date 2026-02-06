@@ -1,0 +1,39 @@
+{
+  "llm": {
+    "provider": "gemini",
+    "model": "gemini-2.5-flash",
+    "fallback": "groq"
+  },
+  "tts": {
+    "provider": "edge-tts",
+    "voices": {
+      "news": "en-US-ChristopherNeural",
+      "host": "en-US-EricNeural",
+      "deep": "en-US-GuyNeural",
+      "casual": "en-US-JennyNeural",
+      "night": "en-US-AriaNeural"
+    },
+    "rate_adjustments": {
+      "sprinter": "+10%",
+      "monolith": "+0%",
+      "synthesis": "-10%"
+    }
+  },
+  "location": {
+    "lat": 37.4241,
+    "lon": -122.1661,
+    "name": "Stanford"
+  },
+  "word_targets": {
+    "billboard": 50,
+    "bridge": 35,
+    "outro": 50,
+    "recap": 60
+  },
+  "fallback_scripts": {
+    "billboard": "Welcome back. Here's what's coming up.",
+    "bridge": "And now, let's continue.",
+    "outro": "That's all for now. Thanks for listening.",
+    "recap": "That was a great conversation. Let's move on."
+  }
+}

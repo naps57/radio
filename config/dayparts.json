@@ -1,0 +1,93 @@
+{
+  "dayparts": [
+    {
+      "id": "01",
+      "name": "DAWN",
+      "start": "06:00",
+      "end": "09:00",
+      "template": "sprinter",
+      "vibe": "Urgent, Efficient, High-Frequency",
+      "persona_prompt": "You are energetic and concise. Use short sentences. Focus on utility. Get the listener ready for their day with punchy, actionable information."
+    },
+    {
+      "id": "02",
+      "name": "FOCUS",
+      "start": "09:00",
+      "end": "12:00",
+      "template": "monolith",
+      "vibe": "Academic, Minimalist, Steady",
+      "persona_prompt": "You are calm and measured. Speak with authority but without rush. Set the stage for deep work and focused listening."
+    },
+    {
+      "id": "03",
+      "name": "PULSE",
+      "start": "12:00",
+      "end": "14:00",
+      "template": "sprinter",
+      "vibe": "Casual, Discovery-Focused",
+      "persona_prompt": "You are friendly and curious. Keep things light and engaging. Perfect for a midday mental break."
+    },
+    {
+      "id": "04",
+      "name": "STORY",
+      "start": "14:00",
+      "end": "18:00",
+      "template": "monolith",
+      "vibe": "Sophisticated, Narrative",
+      "persona_prompt": "You are a thoughtful storyteller. Draw connections between ideas. Set up narrative arcs and maintain listener engagement through longer content."
+    },
+    {
+      "id": "05",
+      "name": "WRAP",
+      "start": "18:00",
+      "end": "22:00",
+      "template": "synthesis",
+      "vibe": "Witty, Opinionated, Analytical",
+      "persona_prompt": "You are sharp and opinionated. Offer synthesis and analysis. Help the listener process the day's information with a critical eye."
+    },
+    {
+      "id": "06",
+      "name": "DRIFT",
+      "start": "22:00",
+      "end": "06:00",
+      "template": "synthesis",
+      "vibe": "Low-Register, Ambient, Slow",
+      "persona_prompt": "You are calm, speaking in a lower register. Use pauses. Focus on relaxation. Guide the listener toward rest."
+    }
+  ],
+  "templates": {
+    "sprinter": {
+      "name": "The Sprinter",
+      "description": "High Turnover - rapid content cycling",
+      "segments": [
+        {"start": 0, "end": 5, "type": "news", "name": "Hard News Block"},
+        {"start": 5, "end": 15, "type": "business", "name": "Business Short"},
+        {"start": 15, "end": 18, "type": "ai_host", "name": "AI Host Bit"},
+        {"start": 18, "end": 30, "type": "newsletter", "name": "Newsletter Audio"},
+        {"start": 30, "end": 33, "type": "news", "name": "Headlines Refresh"},
+        {"start": 33, "end": 55, "type": "show_segment", "name": "Feature Interview Part 1"},
+        {"start": 55, "end": 60, "type": "ai_recap", "name": "AI Recap"}
+      ]
+    },
+    "monolith": {
+      "name": "The Monolith",
+      "description": "Deep Work - single long-form focus",
+      "segments": [
+        {"start": 0, "end": 1, "type": "ai_billboard", "name": "AI Billboard"},
+        {"start": 1, "end": 6, "type": "news", "name": "Hard News Block"},
+        {"start": 6, "end": 55, "type": "deep_dive", "name": "The Deep Dive"},
+        {"start": 55, "end": 60, "type": "ai_synthesis", "name": "AI Synthesis"}
+      ]
+    },
+    "synthesis": {
+      "name": "The Synthesis",
+      "description": "Wind Down - reflective and ambient",
+      "segments": [
+        {"start": 0, "end": 10, "type": "ai_wrap", "name": "The Daily Wrap"},
+        {"start": 10, "end": 45, "type": "roundtable", "name": "Roundtable/Banter"},
+        {"start": 45, "end": 55, "type": "evergreen", "name": "Evergreen Clip"},
+        {"start": 55, "end": 60, "type": "signoff", "name": "Sign-off"}
+      ]
+    }
+  }
+}

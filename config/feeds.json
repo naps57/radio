@@ -1,0 +1,47 @@
+{
+  "news": [
+    {
+      "name": "NPR News Now",
+      "url": "https://feeds.npr.org/500005/podcast.xml",
+      "type": "news",
+      "priority": 1
+    },
+    {
+      "name": "BBC World Service",
+      "url": "https://podcasts.files.bbci.co.uk/p02nq0gn.rss",
+      "type": "news",
+      "priority": 2
+    }
+  ],
+  "shows": [
+    {
+      "name": "a]6z",
+      "url": "https://lexfridman.com/feed/podcast/",
+      "type": "show",
+      "category": "interview",
+      "avg_duration_mins": 120
+    },
+    {
+      "name": "All-In Podcast",
+      "url": "https://feeds.megaphone.fm/HSW2638596169",
+      "type": "show",
+      "category": "roundtable",
+      "avg_duration_mins": 90
+    },
+    {
+      "name": "Acquired",
+      "url": "https://acquired.libsyn.com/rss",
+      "type": "show",
+      "category": "narrative",
+      "avg_duration_mins": 180
+    }
+  ],
+  "business": [
+    {
+      "name": "Bloomberg Daybreak",
+      "url": "https://feeds.bloomberg.com/podcasts/daybreak_us.xml",
+      "type": "business",
+      "priority": 1
+    }
+  ]
+}

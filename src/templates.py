@@ -6,7 +6,7 @@ Processes daypart templates and generates segment lists.
 import json
 from pathlib import Path
 from dataclasses import dataclass
-from typing import Optional, Callable
+from typing import Optional
 
 # Project paths
 PROJECT_ROOT = Path(__file__).parent.parent

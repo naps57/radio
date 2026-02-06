@@ -5,7 +5,7 @@ Generates complete AI host segments (script + voice).
 
 import json
 from pathlib import Path
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from typing import Optional
 from datetime import datetime
 

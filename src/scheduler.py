@@ -182,35 +182,6 @@ def get_segment_for_time(template: Template, minutes_into_hour: int) -> Optional
     return None
 
 
-def get_remaining_segments(template: Template, minutes_into_hour: int) -> list[dict]:
-    """
-    Get segments that haven't started yet this hour.
-
-    Args:
-        template: The active template
-        minutes_into_hour: Current minute (0-59)
-
-    Returns:
-        List of upcoming segments
-    """
-    return [s for s in template.segments if s["start"] >= minutes_into_hour]
-
-
-def calculate_segment_durations(template: Template) -> dict[str, int]:
-    """
-    Calculate the duration in minutes for each segment type.
-
-    Returns:
-        Dict mapping segment type to total minutes allocated
-    """
-    durations = {}
-    for segment in template.segments:
-        seg_type = segment["type"]
-        seg_duration = segment["end"] - segment["start"]
-        durations[seg_type] = durations.get(seg_type, 0) + seg_duration
-    return durations
-
-
 def get_next_daypart() -> tuple[Daypart, datetime]:
     """
     Get the next daypart and when it starts.

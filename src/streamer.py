@@ -105,7 +105,6 @@ class RadioStreamer:
             return False
 
         # Verify port is open
-        import socket
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             result = sock.connect_ex(('localhost', self.port))

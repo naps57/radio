@@ -5,8 +5,6 @@ Fetches podcast/news enclosures from RSS feeds with proper headers.
 
 import json
 import hashlib
-import os
-import time
 from datetime import datetime
 from pathlib import Path
 from typing import Optional

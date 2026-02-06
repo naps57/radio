@@ -228,11 +228,6 @@ def get_recent_episodes(feed_type: Optional[str] = None, limit: int = 10) -> lis
         ) for row in rows]
 
 
-def get_playable_episodes(episodes: list, feed_type: str) -> list:
-    """Filter a list of episodes to only those that can be played."""
-    return [ep for ep in episodes if can_play_episode(ep.guid, feed_type)]
-
-
 # === Queue Management ===
 
 def add_to_queue(
@@ -307,15 +302,6 @@ def get_pending_queue() -> list[dict]:
         return [dict(row) for row in cursor.fetchall()]
 
 
-def clear_old_queue(days: int = 7) -> int:
-    """Clear queue items older than specified days."""
-    with get_connection() as conn:
-        cursor = conn.cursor()
-        cutoff = datetime.now() - timedelta(days=days)
-        cursor.execute("DELETE FROM queue WHERE created_at < ?", (cutoff,))
-        return cursor.rowcount
-
-
 # === Segment Cache ===
 
 def cache_segment(
@@ -365,17 +351,6 @@ def get_cached_segment(episode_id: str, segment_number: int) -> Optional[dict]:
                     (row["id"],)
                 )
         return None
-
-
-def clear_expired_cache() -> int:
-    """Remove expired segment cache entries."""
-    with get_connection() as conn:
-        cursor = conn.cursor()
-        cursor.execute(
-            "DELETE FROM segment_cache WHERE expires_at < ?",
-            (datetime.now(),)
-        )
-        return cursor.rowcount
 
 
 # === Decision Logging ===
